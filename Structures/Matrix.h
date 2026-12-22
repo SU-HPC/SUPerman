@@ -12,13 +12,17 @@
  *   pages   = {110027},
  *   year    = {2026},
  *   doi     = {10.1016/j.cpc.2026.110027}
+ * }
  *
- * @article{Elbek2025CodeGeneration,
+ * @article{Elbek2027CodeGeneration,
  *   title   = {Fully-Automated Code Generation for Efficient Computation of Sparse Matrix Permanents on GPUs},
  *   author  = {Elbek, Deniz and Kaya, Kamer},
- *   journal = {arXiv preprint arXiv:2501.15126},
- *   year    = {2025},
- *   doi     = {10.48550/arXiv.2501.15126},
+ *   journal = {IEEE Transactions on Parallel and Distributed Systems},
+ *   volume  = {38},
+ *   number  = {2},
+ *   pages   = {193--206},
+ *   year    = {2027},
+ *   doi     = {10.1109/TPDS.2026.3757889}
  * }
  */
 
