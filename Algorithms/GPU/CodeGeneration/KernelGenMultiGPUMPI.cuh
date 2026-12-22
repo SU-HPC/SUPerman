@@ -132,7 +132,7 @@ double KernelGenMultiGPUMPI<C, S, Algo, Shared>::permanentFunction()
     long long CHUNK_SIZE = (nodeEnd - nodeStart + (gpuNum * partition) - 1) / (gpuNum * partition);
     long long currentChunkStart = nodeStart;
 
-    C gpuReducedProductSum = 0;
+    __float128 gpuReducedProductSum = 0;
 
     omp_lock_t lock;
     omp_init_lock(&lock);
@@ -194,10 +194,10 @@ double KernelGenMultiGPUMPI<C, S, Algo, Shared>::permanentFunction()
         size_t xSize = (nov - k);
         gpuErrchk( cudaMalloc(&d_x, totalThreadCount * sizeof(C) * xSize) )
 
-        gpuErrchk( cudaMalloc(&d_products, totalThreadCount * sizeof(C)) )
-        gpuErrchk( cudaMemset(d_products, 0, totalThreadCount * sizeof(C)) )
+        gpuErrchk( cudaMalloc(&d_products, 2 * totalThreadCount * sizeof(C)) )
+        gpuErrchk( cudaMemset(d_products, 0, 2 * totalThreadCount * sizeof(C)) )
 
-        C myProductSum = 0;
+        __float128 myProductSum = 0;
 
         while (true)
         {
@@ -260,12 +260,13 @@ double KernelGenMultiGPUMPI<C, S, Algo, Shared>::permanentFunction()
             gpuErrchk( cudaDeviceSynchronize() )
         }
 
-        C* h_products = new C[totalThreadCount];
-        gpuErrchk( cudaMemcpy( h_products, d_products, totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
+        C* h_products = new C[2 * totalThreadCount];
+        gpuErrchk( cudaMemcpy( h_products, d_products, 2 * totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
 
         for (int i = 0; i < totalThreadCount; ++i)
         {
             myProductSum += h_products[i];
+            myProductSum -= h_products[totalThreadCount + i];
         }
 
         gpuErrchk( cudaFree(d_products) )
@@ -279,9 +280,16 @@ double KernelGenMultiGPUMPI<C, S, Algo, Shared>::permanentFunction()
     omp_destroy_lock(&lock);
 
     mpiBarrier(getMPI_COMM_WORLD());
-    double productSum = 0;
-    mpiReduce(&gpuReducedProductSum, &productSum, 1, getMPI_DOUBLE(), getMPI_SUM(), 0, getMPI_COMM_WORLD());
-    productSum += product;
+    __float128* gpuReducedProductSums = new __float128[numberOfProcessors];
+    mpiAllGather(&gpuReducedProductSum, sizeof(__float128), getMPI_BYTE(), gpuReducedProductSums, sizeof(__float128), getMPI_BYTE(), getMPI_COMM_WORLD());
+
+    __float128 productSum = product;
+    for (int i = 0; i < numberOfProcessors; ++i)
+    {
+        productSum += gpuReducedProductSums[i];
+    }
+
+    delete[] gpuReducedProductSums;
 
     return ((4 * (nov % 2) - 2) * productSum);
 }

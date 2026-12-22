@@ -44,6 +44,7 @@ void mpiAllGatherV(const void *sendbuf, int sendcount, MPI_Datatype sendtype, vo
 MPI_Comm getMPI_COMM_WORLD();
 MPI_Datatype getMPI_DOUBLE();
 MPI_Datatype getMPI_INT();
+MPI_Datatype getMPI_BYTE();
 MPI_Op getMPI_SUM();
 }
 

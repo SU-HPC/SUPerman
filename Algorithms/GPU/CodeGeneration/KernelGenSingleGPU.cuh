@@ -67,7 +67,7 @@ double KernelGenSingleGPU<C, S, Algo, Shared>::permanentFunction()
         x[i] = mat[(i * nov) + (nov - 1)] - (rowSum / 2);
         product *= x[i];
     }
-    double productSum = product;
+    __float128 productSum = product;
 
     int k = 0;
     generateKernels(k, mat, x, nov, this->m_Settings);
@@ -121,8 +121,8 @@ double KernelGenSingleGPU<C, S, Algo, Shared>::permanentFunction()
     size_t xSize = (nov - k);
     gpuErrchk( cudaMalloc(&d_x, totalThreadCount * sizeof(C) * xSize) )
 
-    gpuErrchk( cudaMalloc(&d_products, totalThreadCount * sizeof(C)) )
-    gpuErrchk( cudaMemset(d_products, 0, totalThreadCount * sizeof(C)) )
+    gpuErrchk( cudaMalloc(&d_products, 2 * totalThreadCount * sizeof(C)) )
+    gpuErrchk( cudaMemset(d_products, 0, 2 * totalThreadCount * sizeof(C)) )
 
     long long start = 1;
     long long end = (1LL << (nov - 1));
@@ -180,12 +180,13 @@ double KernelGenSingleGPU<C, S, Algo, Shared>::permanentFunction()
     current = 100;
     printProgressBar(current, this->m_Settings.rank, this->m_Settings.PID);
 
-    C* h_products = new C[totalThreadCount];
-    gpuErrchk( cudaMemcpy( h_products, d_products, totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
+    C* h_products = new C[2 * totalThreadCount];
+    gpuErrchk( cudaMemcpy( h_products, d_products, 2 * totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
 
     for (int i = 0; i < totalThreadCount; ++i)
     {
         productSum += h_products[i];
+        productSum -= h_products[totalThreadCount + i];
     }
 
     gpuErrchk( cudaFree(d_products) )

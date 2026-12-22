@@ -71,7 +71,7 @@ double dpSingleGPU<C, S, Algo, Shared>::permanentFunction()
         x[i] = mat[(i * nov) + (nov - 1)] - (rowSum / 2);
         product *= x[i];
     }
-    double productSum = product;
+    __float128 productSum = product;
 
     for (int i = 0; i < nov; ++i)
     {
@@ -136,14 +136,14 @@ double dpSingleGPU<C, S, Algo, Shared>::permanentFunction()
     S* d_mat;
 
     gpuErrchk( cudaMalloc(&d_x, nov * sizeof(C)) )
-    gpuErrchk( cudaMalloc(&d_products, totalThreadCount * sizeof(C)) )
-    gpuErrchk( cudaMemset(d_products, 0, totalThreadCount * sizeof(C)) )
+    gpuErrchk( cudaMalloc(&d_products, 2 * totalThreadCount * sizeof(C)) )
+    gpuErrchk( cudaMemset(d_products, 0, 2 * totalThreadCount * sizeof(C)) )
     gpuErrchk( cudaMalloc(&d_mat, (nov * nov) * sizeof(S)) )
 
     gpuErrchk( cudaMemcpy(d_x, x, nov * sizeof(C), cudaMemcpyHostToDevice) )
     gpuErrchk( cudaMemcpy(d_mat, matTransposed, (nov * nov) * sizeof(S), cudaMemcpyHostToDevice) )
 
-    C* h_products = new C[totalThreadCount];
+    C* h_products = new C[2 * totalThreadCount];
 
     long long start = 1;
     long long end = (1LL << (nov - 1));
@@ -201,11 +201,12 @@ double dpSingleGPU<C, S, Algo, Shared>::permanentFunction()
     current = 100;
     printProgressBar(current, this->m_Settings.rank, this->m_Settings.PID);
 
-    gpuErrchk( cudaMemcpy( h_products, d_products, totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
+    gpuErrchk( cudaMemcpy( h_products, d_products, 2 * totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
 
     for (int i = 0; i < totalThreadCount; ++i)
     {
         productSum += h_products[i];
+        productSum -= h_products[totalThreadCount + i];
     }
 
     gpuErrchk( cudaFree(d_x) )

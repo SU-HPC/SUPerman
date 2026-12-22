@@ -155,7 +155,7 @@ void KernelGenerator<C, S>::colKernelRegUpdts(int col, bool columnIncluded, std:
             S val = m_Mat[col * m_Nov + i];
             if (val != 0)
             {
-                colKernel += "\treg" + std::to_string(i) + " += " + std::to_string(val) + ";\n";
+                colKernel += "\treg" + std::to_string(i) + " += " + toExactString(val) + ";\n";
             }
         }
     }
@@ -166,7 +166,7 @@ void KernelGenerator<C, S>::colKernelRegUpdts(int col, bool columnIncluded, std:
             S val = m_Mat[col * m_Nov + i];
             if (val != 0)
             {
-                colKernel += "\treg" + std::to_string(i) + " -= " + std::to_string(val) + ";\n";
+                colKernel += "\treg" + std::to_string(i) + " -= " + toExactString(val) + ";\n";
             }
         }
     }
@@ -264,7 +264,8 @@ void KernelGenerator<C, S>::globalKernel()
                         "        productSign *= -1;\n"
                         "    }\n"
                         "\n"
-                        "    p[threadID] += myResult;\n"
+                        "    kahanAdd<C>(p[threadID], p[totalThreadCount + threadID], myResult);\n"
+                        "    kahanAdd<C>(p[threadID], p[totalThreadCount + threadID], -myError);\n"
                         "}\n";
     }
     else
@@ -285,7 +286,7 @@ void KernelGenerator<C, S>::globKernelRegInit(std::string &globalKernel)
 {
     for (int i = 0; i < m_Nov; ++i)
     {
-        globalKernel += "\tC reg" + std::to_string(i) + " = " + std::to_string(m_X[i]) + ";\n";
+        globalKernel += "\tC reg" + std::to_string(i) + " = " + toExactString(m_X[i]) + ";\n";
     }
     globalKernel += '\n';
 }
@@ -302,7 +303,7 @@ void KernelGenerator<C, S>::globKernelRegUpdts(std::string &globalKernel)
             S val = m_Mat[j * m_Nov + i];
             if (val != 0)
             {
-                globalKernel += "\t\treg" + std::to_string(i) + " += " + std::to_string(m_Mat[j * m_Nov + i]) + ";\n";
+                globalKernel += "\t\treg" + std::to_string(i) + " += " + toExactString(m_Mat[j * m_Nov + i]) + ";\n";
             }
         }
         globalKernel += "\t}\n";

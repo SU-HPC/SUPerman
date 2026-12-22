@@ -292,7 +292,7 @@ void KernelGenerator<C, S>::colKernelRegUpdts_ut(int k, int c, int col, bool col
             S val = m_Mat[col * m_Nov + i];
             if (val != 0)
             {
-                colKernel += "\treg" + std::to_string(i) + " += " + std::to_string(val) + ";\n";
+                colKernel += "\treg" + std::to_string(i) + " += " + toExactString(val) + ";\n";
             }
         }
         if (col > c)
@@ -308,7 +308,7 @@ void KernelGenerator<C, S>::colKernelRegUpdts_ut(int k, int c, int col, bool col
                     continue;
                 }
 
-                colKernel += "\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID] += " + std::to_string(val) + ";\n";
+                colKernel += "\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID] += " + toExactString(val) + ";\n";
                 colKernel += "\tglobalProduct *= x[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID];\n";
             }
         }
@@ -320,7 +320,7 @@ void KernelGenerator<C, S>::colKernelRegUpdts_ut(int k, int c, int col, bool col
             S val = m_Mat[col * m_Nov + i];
             if (val != 0)
             {
-                colKernel += "\treg" + std::to_string(i) + " -= " + std::to_string(val) + ";\n";
+                colKernel += "\treg" + std::to_string(i) + " -= " + toExactString(val) + ";\n";
             }
         }
         if (col > c)
@@ -336,7 +336,7 @@ void KernelGenerator<C, S>::colKernelRegUpdts_ut(int k, int c, int col, bool col
                     continue;
                 }
 
-                colKernel += "\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID] -= " + std::to_string(val) + ";\n";
+                colKernel += "\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID] -= " + toExactString(val) + ";\n";
                 colKernel += "\tglobalProduct *= x[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID];\n";
             }
         }
@@ -437,7 +437,8 @@ void KernelGenerator<C, S>::globalKernel_ut(int k, int c)
                         "        productSign *= -1;\n"
                         "    }\n"
                         "\n"
-                        "    p[globalThreadID] += myResult;\n"
+                        "    kahanAdd<C>(p[globalThreadID], p[totalThreadCount + globalThreadID], myResult);\n"
+                        "    kahanAdd<C>(p[globalThreadID], p[totalThreadCount + globalThreadID], -myError);\n"
                         "}\n";
     }
     else
@@ -458,13 +459,13 @@ void KernelGenerator<C, S>::globKernelRegInit_ut(int k, std::string &globalKerne
 {
     for (int i = 0; i < k; ++i)
     {
-        globalKernel += "\tC reg" + std::to_string(i) + " = " + std::to_string(m_X[i]) + ";\n";
+        globalKernel += "\tC reg" + std::to_string(i) + " = " + toExactString(m_X[i]) + ";\n";
     }
     globalKernel += '\n';
 
     for (int i = k; i < m_Nov; ++i)
     {
-        globalKernel += "\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID]" + " = " + std::to_string(m_X[i]) + ";\n";
+        globalKernel += "\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID]" + " = " + toExactString(m_X[i]) + ";\n";
     }
     globalKernel += '\n';
 }
@@ -483,11 +484,11 @@ void KernelGenerator<C, S>::globKernelRegUpdts_ut(int k, std::string &globalKern
 
             if (i < k)
             {
-                globalKernel += "\t\treg" + std::to_string(i) + " += " + std::to_string(m_Mat[j * m_Nov + i]) + ";\n";
+                globalKernel += "\t\treg" + std::to_string(i) + " += " + toExactString(m_Mat[j * m_Nov + i]) + ";\n";
             }
             else
             {
-                globalKernel += "\t\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID]" + " += " + std::to_string(m_Mat[j * m_Nov + i]) + ";\n";
+                globalKernel += "\t\tx[totalThreadCount * " + std::to_string(i - k) + " + globalThreadID]" + " += " + toExactString(m_Mat[j * m_Nov + i]) + ";\n";
             }
         }
         globalKernel += "\t}\n";

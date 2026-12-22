@@ -66,7 +66,7 @@ double dpMultiGPU<C, S, Algo, Shared>::permanentFunction()
         x[i] = mat[(i * nov) + (nov - 1)] - (rowSum / 2);
         product *= x[i];
     }
-    double productSum = product;
+    __float128 productSum = product;
 
     for (int i = 0; i < nov; ++i)
     {
@@ -148,14 +148,14 @@ double dpMultiGPU<C, S, Algo, Shared>::permanentFunction()
         S* d_mat;
 
         gpuErrchk( cudaMalloc(&d_x, nov * sizeof(C)) )
-        gpuErrchk( cudaMalloc(&d_products, totalThreadCount * sizeof(C)) )
-        gpuErrchk( cudaMemset(d_products, 0, totalThreadCount * sizeof(C)) )
+        gpuErrchk( cudaMalloc(&d_products, 2 * totalThreadCount * sizeof(C)) )
+        gpuErrchk( cudaMemset(d_products, 0, 2 * totalThreadCount * sizeof(C)) )
         gpuErrchk( cudaMalloc(&d_mat, (nov * nov) * sizeof(S)) )
 
         gpuErrchk( cudaMemcpy(d_x, x, nov * sizeof(C), cudaMemcpyHostToDevice) )
         gpuErrchk( cudaMemcpy(d_mat, matTransposed, (nov * nov) * sizeof(S), cudaMemcpyHostToDevice) )
 
-        C myProductSum = 0;
+        __float128 myProductSum = 0;
 
         while (true)
         {
@@ -218,12 +218,13 @@ double dpMultiGPU<C, S, Algo, Shared>::permanentFunction()
             gpuErrchk( cudaDeviceSynchronize() )
         }
 
-        C* h_products = new C[totalThreadCount];
-        gpuErrchk( cudaMemcpy( h_products, d_products, totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
+        C* h_products = new C[2 * totalThreadCount];
+        gpuErrchk( cudaMemcpy( h_products, d_products, 2 * totalThreadCount * sizeof(C), cudaMemcpyDeviceToHost) )
 
         for (int i = 0; i < totalThreadCount; ++i)
         {
             myProductSum += h_products[i];
+            myProductSum -= h_products[totalThreadCount + i];
         }
 
         gpuErrchk( cudaFree(d_x) )

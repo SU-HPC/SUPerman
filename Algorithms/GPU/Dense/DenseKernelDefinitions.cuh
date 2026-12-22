@@ -107,7 +107,8 @@ namespace DenseDefinitions
             productSign *= -1; // sign for the next subset
         }
 
-        p[threadID] += myResult;
+        kahanAdd<C>(p[threadID], p[totalThreadCount + threadID], myResult);
+        kahanAdd<C>(p[threadID], p[totalThreadCount + threadID], -myError);
     }
 
     template <class C, class S>
@@ -260,7 +261,8 @@ namespace DenseDefinitions
             productSign *= -1; // sign for the next subset
         }
 
-        p[threadID] += myResult;
+        kahanAdd<C>(p[threadID], p[totalThreadCount + threadID], myResult);
+        kahanAdd<C>(p[threadID], p[totalThreadCount + threadID], -myError);
     }
 
     template <class C, class S>

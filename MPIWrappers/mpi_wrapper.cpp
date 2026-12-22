@@ -86,6 +86,11 @@ extern "C" MPI_Datatype getMPI_INT()
     return MPI_INT;
 }
 
+extern "C" MPI_Datatype getMPI_BYTE()
+{
+    return MPI_BYTE;
+}
+
 extern "C" MPI_Op getMPI_SUM()
 {
     return MPI_SUM;

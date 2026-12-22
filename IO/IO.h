@@ -32,6 +32,7 @@
 #include "SparseMatrix.h"
 #include <vector>
 #include <cstring>
+#include <cstdlib>
 #include <sstream>
 #include "Helpers.h"
 #include "algorithm"
@@ -475,9 +476,9 @@ Matrix<S> *IO::readMatrix(std::string filename, Settings& settings)
     print(stream, settings.rank, settings.PID, 1);
 
     // for dm
-    int* rptrs = new int[nov + 1];
+    int* rptrs = (int*)malloc(sizeof(int) * (nov + 1));
     rptrs[0] = 0;
-    int* cids = new int[nnz];
+    int* cids = (int*)malloc(sizeof(int) * nnz);
     int nnzSeen = 0;
     for (int i = 0; i < nov; ++i)
     {
@@ -502,8 +503,8 @@ Matrix<S> *IO::readMatrix(std::string filename, Settings& settings)
         }
     }
 
-    delete[] rptrs;
-    delete[] cids;
+    free(rptrs);
+    free(cids);
     delete[] mat;
     // for dm
 

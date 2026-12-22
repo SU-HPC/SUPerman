@@ -32,6 +32,8 @@
 #include <fstream>
 #include <cstring>
 #include <iostream>
+#include <iomanip>
+#include <limits>
 #ifdef MPI_AVAILABLE
 #include "mpi_wrapper.h"
 #endif
@@ -106,6 +108,14 @@ KernelGenerator<C, S>::KernelGenerator(S* mat, int nov, C* x, Settings& settings
     m_Settings(settings)
 {
 
+}
+
+template <class T>
+std::string toExactString(T val)
+{
+    std::stringstream stream;
+    stream << std::setprecision(std::numeric_limits<T>::max_digits10) << val;
+    return stream.str();
 }
 
 #include "NaiveKernelCodeGen.cuh"

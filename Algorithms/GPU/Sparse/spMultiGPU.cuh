@@ -69,7 +69,7 @@ double spMultiGPU<C, S, Algo, Shared>::permanentFunction()
         x[i] = mat[(i * nov) + (nov - 1)] - (rowSum / 2);
         product *= x[i];
     }
-    double productSum = product;
+    __float128 productSum = product;
 
     int gpuNum = this->m_Settings.gpuNum;
     unsigned partition = this->m_Settings.partition;
@@ -157,7 +157,7 @@ double spMultiGPU<C, S, Algo, Shared>::permanentFunction()
         gpuErrchk( cudaMemcpy(d_rows, rows, nnz * sizeof(int), cudaMemcpyHostToDevice) )
         gpuErrchk( cudaMemcpy(d_cvals, cvals, nnz * sizeof(S), cudaMemcpyHostToDevice) )
 
-        C myProductSum = 0;
+        __float128 myProductSum = 0;
 
         while (true)
         {

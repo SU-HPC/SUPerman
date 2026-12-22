@@ -70,7 +70,7 @@ double spNaivePerman<C, S>::permanentFunction()
         x[i] = mat[(i * nov) + (nov - 1)] - (rowSum / 2);
         product *= x[i];
     }
-    double productSum = product;
+    __float128 productSum = product;
 
     long long start = 1;
     long long end = (1LL << (nov - 1));
